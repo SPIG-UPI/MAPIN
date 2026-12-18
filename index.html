@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MAPIN — Peta Interaktif untuk memilih rute BRT & Feeder Kota Bandung (FD1, FD2).">
     <title>MAPIN — Map Information, untuk memilih rute BRT & Feeder</title>
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -416,6 +417,31 @@
 
         .popup-scroll { max-height: 185px; overflow-y: auto; font-size: 12px; font-family: 'Plus Jakarta Sans', sans-serif; }
         .popup-title { font-weight: 700; color: var(--navy-950); margin-bottom: 4px; border-bottom: 2px solid var(--sand-100); padding-bottom: 3px; }
+
+        @media (max-width: 768px) {
+            header {
+                height: auto;
+                min-height: 64px;
+                padding: 8px 12px;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .header-meta { display: none; }
+            .header-title h1 { font-size: 16px; white-space: normal; }
+            .header-title p { font-size: 10.5px; white-space: normal; }
+            .logo-slot { height: 28px; max-width: 64px; }
+
+            #map { height: calc(100dvh - 88px); }
+
+            .float-card {
+                max-height: 34dvh;
+                padding: 10px 12px;
+                border-radius: 12px;
+            }
+            .route-card, .layer-card {
+                width: calc(100vw - 24px);
+            }
+        }
     </style>
 </head>
 <body>
@@ -423,16 +449,16 @@
     <header>
         <div class="brand-group">
             <div class="logo-wrap">
-                <img src="data/logo_upi.png" alt="Logo UPI" class="logo-slot"
-                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='data/logo_upi.jpg';}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}">
+                <img src="data/logo_upi.jpg" alt="Logo UPI" class="logo-slot"
+                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='data/logo_upi.png';}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}">
                 <span class="logo-fallback">UPI</span>
-                <img src="data/logo_dishub.jpg" alt="Logo Dishub" class="logo-slot"
+                <img src="data/logo_dishub.png" alt="Logo Dishub" class="logo-slot"
                      onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='data/logo_dishub.jpg';}else{this.style.display='none';this.nextElementSibling.style.display='inline-flex';}">
                 <span class="logo-fallback">DISHUB</span>
             </div>
             <div class="header-title">
                 <h1>MAPIN <span class="pill-moda">BRT, FD1 &amp; FD2</span></h1>
-                <p>Map Infromation, untuk memilih rute BRT &amp; Feeder Kota Bandung</p>
+                <p>Map Information, untuk memilih rute BRT &amp; Feeder Kota Bandung</p>
             </div>
         </div>
         <div class="header-meta">
@@ -459,22 +485,6 @@
 
         osmLayer.addTo(map);
 
-        const batasKotaLayer = L.geoJSON(null, {
-            style: { color: '#0B1F30', weight: 3, opacity: 0.92, fillOpacity: 0 },
-            onEachFeature: function (feature, layer) {
-                const nama = feature?.properties?.name || feature?.properties?.NAMOBJ || 'Kota Bandung';
-                layer.bindPopup('<div class="popup-scroll"><div class="popup-title">Batas Kota Bandung</div><div>' + nama + '</div></div>');
-            }
-        }).addTo(map);
-
-        const batasKecamatanLayer = L.geoJSON(null, {
-            style: { color: '#A46B3B', weight: 1.5, opacity: 0.85, dashArray: '5, 4', fillOpacity: 0 },
-            onEachFeature: function (feature, layer) {
-                const nama = feature?.properties?.name || feature?.properties?.NAMOBJ || 'Kecamatan';
-                layer.bindPopup('<div class="popup-scroll"><div class="popup-title">Batas Kecamatan</div><div>' + nama + '</div></div>');
-            }
-        }).addTo(map);
-
         function formatPopup(judul, props) {
             if (!props || typeof props !== 'object') {
                 return '<div class="popup-scroll"><div class="popup-title">' + judul + '</div>Tidak ada atribut</div>';
@@ -485,6 +495,22 @@
                 .join('');
             return '<div class="popup-scroll"><div class="popup-title">' + judul + '</div>' + (rows || 'Tidak ada atribut terisi') + '</div>';
         }
+
+        const batasKotaLayer = L.geoJSON(null, {
+            style: { color: '#0B1F30', weight: 3, opacity: 0.92, fillOpacity: 0 },
+            onEachFeature: function (feature, layer) {
+                const nama = feature?.properties?.name || feature?.properties?.NAMOBJ || feature?.properties?.WADMKC || 'Kota Bandung';
+                layer.bindPopup(formatPopup('Batas Kota Bandung — ' + nama, feature.properties || {}));
+            }
+        }).addTo(map);
+
+        const batasKecamatanLayer = L.geoJSON(null, {
+            style: { color: '#A46B3B', weight: 1.5, opacity: 0.88, dashArray: '5, 4', fillOpacity: 0 },
+            onEachFeature: function (feature, layer) {
+                const nama = feature?.properties?.NAMOBJ || feature?.properties?.WADMKC || feature?.properties?.name || feature?.properties?.nama || 'Kecamatan';
+                layer.bindPopup(formatPopup('Batas Kecamatan — ' + nama, feature.properties || {}));
+            }
+        }).addTo(map);
 
         function pointStyle(color) {
             return { radius: 5.5, fillColor: color, color: '#FFFFFF', weight: 1.5, opacity: 1, fillOpacity: 0.92 };
@@ -586,188 +612,38 @@
             btnBmOsm.classList.remove('active');
         });
 
-        function sleep(ms) {
-            return new Promise(function (resolve) { setTimeout(resolve, ms); });
-        }
-
-        function buildPolygonsFromMembers(members) {
-            if (!Array.isArray(members)) return null;
-            const segments = [];
-            members.forEach(function (m) {
-                if (m.role !== 'outer' || !Array.isArray(m.geometry) || m.geometry.length < 2) return;
-                segments.push(m.geometry.map(function (pt) { return [pt.lon, pt.lat]; }));
-            });
-            if (!segments.length) return null;
-
-            const rings = [];
-            const used = new Array(segments.length).fill(false);
-
-            function samePt(a, b) {
-                return Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7;
-            }
-
-            for (let i = 0; i < segments.length; i++) {
-                if (used[i]) continue;
-                used[i] = true;
-                let ring = segments[i].slice();
-
-                let merged = true;
-                while (merged && !samePt(ring[0], ring[ring.length - 1])) {
-                    merged = false;
-                    const tail = ring[ring.length - 1];
-                    const head = ring[0];
-                    for (let j = 0; j < segments.length; j++) {
-                        if (used[j]) continue;
-                        const seg = segments[j];
-                        if (samePt(tail, seg[0])) {
-                            ring = ring.concat(seg.slice(1));
-                            used[j] = true;
-                            merged = true;
-                            break;
-                        }
-                        if (samePt(tail, seg[seg.length - 1])) {
-                            ring = ring.concat(seg.slice().reverse().slice(1));
-                            used[j] = true;
-                            merged = true;
-                            break;
-                        }
-                        if (samePt(head, seg[seg.length - 1])) {
-                            ring = seg.slice(0, -1).concat(ring);
-                            used[j] = true;
-                            merged = true;
-                            break;
-                        }
-                        if (samePt(head, seg[0])) {
-                            ring = seg.slice().reverse().slice(0, -1).concat(ring);
-                            used[j] = true;
-                            merged = true;
-                            break;
-                        }
-                    }
-                }
-                if (ring.length >= 4) {
-                    if (!samePt(ring[0], ring[ring.length - 1])) ring.push(ring[0]);
-                    rings.push(ring);
-                }
-            }
-
-            if (!rings.length) return null;
-            return rings.length === 1
-                ? { type: 'Polygon', coordinates: rings }
-                : { type: 'MultiPolygon', coordinates: rings.map(function (r) { return [r]; }) };
-        }
-
-        async function loadKecamatanOverpass() {
-            const endpoints = [
-                'https://overpass-api.de/api/interpreter',
-                'https://lz4.overpass-api.de/api/interpreter',
-                'https://overpass.kumi.systems/api/interpreter'
-            ];
-            const ql = '[out:json][timeout:35];(relation["boundary"="administrative"]["admin_level"="7"](-7.02,107.53,-6.82,107.75);relation["boundary"="administrative"]["admin_level"="8"](-7.02,107.53,-6.82,107.75););out body geom;';
-
-            for (const ep of endpoints) {
+        async function loadLocalGeoJson(candidates, targetLayer) {
+            for (const url of candidates) {
                 try {
-                    const res = await fetch(ep + '?data=' + encodeURIComponent(ql));
-                    if (!res.ok) continue;
-                    const json = await res.json();
-                    const features = [];
-
-                    (json?.elements || []).forEach(function (el) {
-                        const nama = el?.tags?.name || '';
-                        if (!nama) return;
-                        const geom = buildPolygonsFromMembers(el.members);
-                        if (geom) {
-                            features.push({
-                                type: 'Feature',
-                                properties: { name: nama, admin_level: el.tags?.admin_level || '' },
-                                geometry: geom
-                            });
-                        }
-                    });
-
-                    if (features.length > 0) {
-                        batasKecamatanLayer.clearLayers();
-                        batasKecamatanLayer.addData({ type: 'FeatureCollection', features: features });
-                        return features.length;
+                    const r = await fetch(encodeURI(url));
+                    if (!r.ok) continue;
+                    const gj = await r.json();
+                    targetLayer.clearLayers();
+                    targetLayer.addData(gj);
+                    if (targetLayer.getLayers().length > 0) {
+                        updateCounts();
+                        return true;
                     }
                 } catch (e) {}
             }
-            return 0;
-        }
-
-        async function loadKecamatanNominatim() {
-            const kecList = [
-                'Andir', 'Antapani', 'Arcamanik', 'Astanaanyar', 'Babakan Ciparay', 'Bandung Kidul',
-                'Bandung Kulon', 'Bandung Wetan', 'Batununggal', 'Bojongloa Kaler', 'Bojongloa Kidul',
-                'Buahbatu', 'Cibeunying Kaler', 'Cibeunying Kidul', 'Cibiru', 'Cicendo', 'Cidadap',
-                'Cinambo', 'Coblong', 'Gedebage', 'Kiaracondong', 'Lengkong', 'Mandalajati',
-                'Panyileukan', 'Rancasari', 'Regol', 'Sukajadi', 'Sukasari', 'Sumur Bandung', 'Ujungberung'
-            ];
-            let ok = 0;
-            for (const kec of kecList) {
-                try {
-                    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&limit=1&countrycodes=id&q=' + encodeURIComponent('Kecamatan ' + kec + ', Kota Bandung, Jawa Barat'));
-                    if (r.ok) {
-                        const d = await r.json();
-                        const geo = d?.[0]?.geojson;
-                        if (geo && (geo.type === 'Polygon' || geo.type === 'MultiPolygon')) {
-                            batasKecamatanLayer.addData({ type: 'Feature', properties: { name: kec }, geometry: geo });
-                            ok++;
-                            updateCounts();
-                        }
-                    }
-                } catch (e) {}
-                await sleep(450);
-            }
-            return ok;
+            return false;
         }
 
         async function loadBoundaries() {
-            const kotaCandidates = [
+            await loadLocalGeoJson([
+                'data/batas kota bandung.json',
                 'data/batas kota bandung',
                 'data/batas kota bandung.geojson',
-                'data/batas kota bandung.json',
                 'data/batas_kota_bandung.geojson'
-            ];
-            for (const url of kotaCandidates) {
-                try {
-                    const r = await fetch(encodeURI(url));
-                    if (!r.ok) continue;
-                    const gj = await r.json();
-                    batasKotaLayer.clearLayers();
-                    batasKotaLayer.addData(gj);
-                    updateCounts();
-                    break;
-                } catch (e) {}
-            }
+            ], batasKotaLayer);
 
-            const kecCandidates = [
-                'data/batas kecamatan bandung',
-                'data/batas kecamatan bandung.geojson',
+            await loadLocalGeoJson([
+                'data/Batas kecamatan.json',
+                'data/Batas kecamatan',
+                'data/batas kecamatan',
+                'data/Batas kecamatan.geojson',
                 'data/batas_kecamatan_bandung.geojson'
-            ];
-            let loadedLocalKec = false;
-            for (const url of kecCandidates) {
-                try {
-                    const r = await fetch(encodeURI(url));
-                    if (!r.ok) continue;
-                    const gj = await r.json();
-                    batasKecamatanLayer.clearLayers();
-                    batasKecamatanLayer.addData(gj);
-                    updateCounts();
-                    loadedLocalKec = batasKecamatanLayer.getLayers().length > 0;
-                    if (loadedLocalKec) break;
-                } catch (e) {}
-            }
-
-            if (!loadedLocalKec) {
-                const nKec = await loadKecamatanOverpass();
-                updateCounts();
-                if (nKec === 0) {
-                    await loadKecamatanNominatim();
-                    updateCounts();
-                }
-            }
+            ], batasKecamatanLayer);
 
             batasKotaLayer.bringToFront();
             batasKecamatanLayer.bringToFront();
@@ -880,11 +756,11 @@
             }
         }
 
-        loadFeederPoints(['data/brt_on', 'data/brt_on.json', 'data/brt_on.geojson'], brtOnLayer, 'BRT', 'BRT - On', '#153B59');
+        loadFeederPoints(['data/brt_on.json', 'data/brt_on', 'data/brt_on.geojson'], brtOnLayer, 'BRT', 'BRT - On', '#153B59');
         loadGeoJsonPoints(['data/brt_off.geojson', 'data/brt_off'], brtOffLayer, 'BRT - Off', 'BRT', '#7A4B24');
         loadGeoJsonPoints(['data/brt_end.geojson', 'data/brt_end'], brtEndLayer, 'BRT - End', 'BRT', '#B91C1C');
-        loadFeederPoints(['data/Halte Feeder 1', 'data/Halte Feeder 1.json', 'data/Halte Feeder 1.geojson'], halteFd1Layer, 'FD1', 'Halte Feeder 1 (FD1)', '#0284C7');
-        loadFeederPoints(['data/Halte Feeder 2', 'data/Halte Feeder 2.json', 'data/Halte Feeder 2.geojson'], halteFd2Layer, 'FD2', 'Halte Feeder 2 (FD2)', '#D97706');
+        loadFeederPoints(['data/Halte Feeder 1.json', 'data/Halte Feeder 1', 'data/Halte Feeder 1.geojson'], halteFd1Layer, 'FD1', 'Halte Feeder 1 (FD1)', '#0284C7');
+        loadFeederPoints(['data/Halte Feeder 2.json', 'data/Halte Feeder 2', 'data/Halte Feeder 2.geojson'], halteFd2Layer, 'FD2', 'Halte Feeder 2 (FD2)', '#D97706');
 
         const MAX_ACCESS_KM = 2.5;
         let originMarker = null;
@@ -1016,9 +892,9 @@
         }
 
         function detectGps(centerMap) {
-            if (!navigator.mapin) { statusAsal.textContent = 'GPS tidak didukung.'; return; }
+            if (!navigator.geolocation) { statusAsal.textContent = 'GPS tidak didukung.'; return; }
             statusAsal.textContent = 'Mendeteksi lokasi GPS...';
-            navigator.mapin.getCurrentPosition(function (pos) {
+            navigator.geolocation.getCurrentPosition(function (pos) {
                 const ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
                 inputAsal.value = '';
                 setOrigin(ll, 'Lokasi Saya (GPS)');
