@@ -176,6 +176,19 @@
             background: linear-gradient(135deg, var(--navy-600), var(--mocha-500));
         }
 
+        .toggle-layer-btn {
+            display: none;
+            border: 1px solid rgba(122, 75, 36, 0.28);
+            background: var(--sand-100);
+            color: var(--mocha-700);
+            border-radius: 8px;
+            padding: 3px 8px;
+            font-family: inherit;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
         .route-card { width: min(356px, calc(100vw - 32px)); }
         .layer-card { width: min(306px, calc(100vw - 32px)); }
 
@@ -418,7 +431,8 @@
         .popup-scroll { max-height: 185px; overflow-y: auto; font-size: 12px; font-family: 'Plus Jakarta Sans', sans-serif; }
         .popup-title { font-weight: 700; color: var(--navy-950); margin-bottom: 4px; border-bottom: 2px solid var(--sand-100); padding-bottom: 3px; }
 
-       @media (max-width: 768px) {
+        /* Khusus HP: ukuran desktop di atas tidak diubah, legenda lebih kecil & bisa ditutup */
+        @media (max-width: 768px) {
             header {
                 height: auto;
                 min-height: 64px;
@@ -433,29 +447,38 @@
 
             #map { height: calc(100dvh - 88px); }
 
-            .float-card {
-                padding: 8px 10px;
-                border-radius: 12px;
-                font-size: 10.5px;
+            .leaflet-top.leaflet-right .leaflet-control,
+            .leaflet-bottom.leaflet-left .leaflet-control {
+                margin: 6px !important;
             }
 
-            .layer-card {
-                width: min(215px, calc(100vw - 24px));
-                max-height: 28dvh;
+            .toggle-layer-btn { display: inline-flex; align-items: center; }
+
+            .float-card.layer-card {
+                width: 172px !important;
+                max-height: 24dvh !important;
+                padding: 7px 9px !important;
+                border-radius: 11px !important;
+                font-size: 10px !important;
             }
-            .layer-card .card-head { margin-bottom: 5px; padding-bottom: 4px; }
-            .layer-card .card-head h4 { font-size: 11.5px; }
-            .layer-card .layer-row { margin: 3px 0; gap: 5px; }
+            .layer-card .card-head { margin-bottom: 4px; padding-bottom: 3px; }
+            .layer-card .card-head h4 { font-size: 10.5px; gap: 5px; }
+            .layer-card .layer-row { margin: 2px 0; gap: 4px; }
+            .layer-card .layer-title { font-size: 9.8px; }
             .layer-card .layer-desc,
-            .layer-card .legend-route { display: none; }
-            .layer-card .badge-cnt { font-size: 9.5px; padding: 1px 5px; }
+            .layer-card .legend-route { display: none !important; }
+            .layer-card .badge-cnt { font-size: 8.8px; padding: 1px 4px; }
 
-            .route-card {
-                width: calc(100vw - 24px);
-                max-height: 27dvh;
+            .layer-card.collapsed .layer-body { display: none; }
+            .layer-card.collapsed { width: auto !important; max-height: none !important; }
+            .layer-card.collapsed .card-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+            .float-card.route-card {
+                width: calc(100vw - 12px) !important;
+                max-height: 30dvh !important;
+                padding: 9px 11px !important;
+                border-radius: 12px !important;
             }
-            .route-card .input-modern,
-            .route-card .btn { padding: 7px 9px; font-size: 11px; }
         }
     </style>
 </head>
@@ -561,10 +584,17 @@
         const layerPanel = L.control({ position: 'topright' });
         layerPanel.onAdd = function () {
             const div = L.DomUtil.create('div', 'float-card layer-card');
+            if (window.innerWidth <= 768) div.classList.add('collapsed');
             L.DomEvent.disableClickPropagation(div);
             L.DomEvent.disableScrollPropagation(div);
 
-            let html = '<div class="card-head"><h4><span class="dot-accent"></span>Layer &amp; Legenda</h4></div>';
+            let html =
+                '<div class="card-head">' +
+                '<h4><span class="dot-accent"></span>Layer &amp; Legenda</h4>' +
+                '<button type="button" class="toggle-layer-btn" id="btnToggleLayer">' + (window.innerWidth <= 768 ? 'Buka' : 'Tutup') + '</button>' +
+                '</div>' +
+                '<div class="layer-body">';
+
             layerConfigs.forEach(function (cfg) {
                 let icon = '<span class="swatch" style="background:' + cfg.color + ';"></span>';
                 if (cfg.kind === 'kota') icon = '<span class="line-kota"></span>';
@@ -586,9 +616,16 @@
                 '<div class="basemap-switch">' +
                 '<button type="button" class="bm-btn active" id="btnBmOsm">OSM</button>' +
                 '<button type="button" class="bm-btn" id="btnBmSat">Satelit</button>' +
-                '</div></div>';
+                '</div></div></div>';
 
             div.innerHTML = html;
+
+            const btnToggle = div.querySelector('#btnToggleLayer');
+            btnToggle.addEventListener('click', function () {
+                const isCollapsed = div.classList.toggle('collapsed');
+                btnToggle.textContent = isCollapsed ? 'Buka' : 'Tutup';
+            });
+
             return div;
         };
         layerPanel.addTo(map);
